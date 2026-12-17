@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>擬真牧場小鴨電子飼養</title>
+  <style>
+    :root {
+      --card-bg: #ffffff;
+      --text-main: #1e293b;
+      --blue: #2563eb;
+      --blue-dark: #1d4ed8;
+      --green: #16a34a;
+      --green-dark: #15803d;
+      --orange: #ea580c;
+      --orange-dark: #c2410c;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    body {
+      margin: 0;
+      padding: 14px;
+      font-family: "Microsoft JhengHei", "PingFang TC", sans-serif;
+      background: linear-gradient(180deg, #dbeafe 0%, #dcfce7 100%);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    #app {
+      width: 100%;
+      max-width: 820px;
+      background: var(--card-bg);
+      border-radius: 26px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.12);
+      padding: 20px;
+      text-align: center;
+    }
+
+    /* 頂部狀態列 */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .status-pills {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      background: #fef3c7;
+      border: 2px solid #f59e0b;
+      color: #92400e;
+      font-weight: bold;
+      font-size: 0.98rem;
+      padding: 6px 12px;
+      border-radius: 16px;
+    }
+
+    .pill.mood {
+      background: #e0f2fe;
+      border-color: #0284c7;
+      color: #0369a1;
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-small {
+      background: #f1f5f9;
+      border: 2px solid #cbd5e1;
+      color: #475569;
+      font-size: 0.9rem;
+      font-weight: bold;
+      padding: 7px 12px;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    /* 飽足感進度條 */
+    .satiety-panel {
+      background: #f8fafc;
+      border: 2px solid #e2e8f0;
+      border-radius: 18px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+    }
+
+    .satiety-header {
+      display: flex;
+      justify-content: space-between;
+      font-weight: bold;
+      font-size: 1.08rem;
+      margin-bottom: 8px;
+      color: #334155;
+    }
+
+    .satiety-track {
+      width: 100%;
+      height: 24px;
+      background: #e2e8f0;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid #cbd5e1;
+    }
+
+    #satiety-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #ef4444 0%, #f59e0b 45%, #22c55e 100%);
+      transition: width 0.5s ease;
+    }
+
+    /* 2.5D 擬真牧場場景 */
+    #enclosure {
+      position: relative;
+      width: 100%;
+      height: 340px;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 4px solid #5c3a21;
+      background: linear-gradient(180deg, #60a5fa 0%, #bae6fd 30%, #e0f2fe 38%, #65a30d 38%, #4d7c0f 100%);
+      margin-bottom: 16px;
+      box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.15);
+    }
+
+    /* 柔和陽光與飄動雲朵 */
+    .sun-glow {
+      position: absolute;
+      top: -20px;
+      right: -20px;
+      width: 160px;
+      height: 160px;
+      background: radial-gradient(circle, rgba(254, 240, 138, 0.9) 10%, rgba(254, 240, 138, 0.3) 45%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .cloud {
+      position: absolute;
+      background: rgba(255, 255, 255, 0.82);
+      border-radius: 50px;
+      filter: blur(1px);
+      animation: cloudDrift 38s linear infinite;
+    }
+    .cloud.c1 { top: 22px; left: 10%; width: 90px; height: 26px; }
+    .cloud.c2 { top: 44px; left: 55%; width: 120px; height: 32px; animation-duration: 50s; opacity: 0.7; }
+
+    @keyframes cloudDrift {
+      0% { transform: translateX(-140px); }
+      100% { transform: translateX(900px); }
+    }
+
+    /* 遠景山丘 */
+    .hills {
+      position: absolute;
+      top: 96px;
+      left: 0;
+      width: 100%;
+      height: 44px;
+      background:
+        radial-gradient(ellipse 35% 100% at 20% 100%, #4d7c0f 0%, #3f6212 100%),
+        radial-gradient(ellipse 45% 100% at 75% 100%, #65a30d 0%, #4d7c0f 100%);
+      opacity: 0.85;
+      z-index: 1;
+    }
+
+    /* 草地自然光影與草叢紋理 */
+    .meadow-ground {
+      position: absolute;
+      top: 128px;
+      left: 0;
+      width: 100%;
+      bottom: 0;
+      background:
+        radial-gradient(ellipse at 30% 40%, rgba(163, 230, 53, 0.45) 0%, transparent 60%),
+        radial-gradient(ellipse at 75% 75%, rgba(22, 101, 52, 0.35) 0%, transparent 55%),
+        repeating-linear-gradient(115deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 2px, transparent 2px, transparent 8px),
+        linear-gradient(180deg, #84cc16 0%, #4d7c0f 55%, #365314 100%);
+      z-index: 1;
+    }
+
+    /* 後排立體木頭圍籬 */
+    .fence-back {
+      position: absolute;
+      top: 98px;
+      left: 0;
+      width: 100%;
+      height: 52px;
+      background: repeating-linear-gradient(
+        90deg,
+        #78350f 0px, #92400e 6px, #713f12 14px, transparent 14px, transparent 74px
+      );
+      filter: drop-shadow(0 6px 4px rgba(0, 0, 0, 0.25));
+      z-index: 2;
+    }
+
+    .fence-back::before,
+    .fence-back::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      width: 100%;
+      height: 9px;
+      background: linear-gradient(180deg, #b45309 0%, #78350f 100%);
+      border-bottom: 1px solid #451a03;
+    }
+    .fence-back::before { top: 10px; }
+    .fence-back::after { top: 30px; }
+
+    /* 擬真水池與動態波紋 */
+    .pond {
+      position: absolute;
+      right: 28px;
+      bottom: 46px;
+      width: 175px;
+      height: 68px;
+      background: radial-gradient(ellipse at 45% 40%, #7dd3fc 0%, #0284c7 65%, #075985 100%);
+      border-radius: 50%;
+      border: 4px solid #65a30d;
+      box-shadow: inset 0 6px 12px rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.2);
+      z-index: 2;
+      overflow: hidden;
+    }
+
+    .pond::after {
+      content: "";
+      position: absolute;
+      top: 18px;
+      left: 34px;
+      width: 90px;
+      height: 24px;
+      border: 2px solid rgba(255, 255, 255, 0.45);
+      border-radius: 50%;
+      animation: ripple 3.5s ease-in-out infinite;
+    }
+
+    @keyframes ripple {
+      0%, 100% { transform: scale(0.85); opacity: 0.2; }
+      50% { transform: scale(1.15); opacity: 0.65; }
+    }
+
+    /* 擬真金屬/陶瓷飼料碗 */
+    .food-bowl {
+      position: absolute;
+      left: 44px;
+      bottom: 44px;
+      width: 94px;
+      height: 40px;
+      z-index: 4;
+    }
+
+    .bowl-shadow {
+      position: absolute;
+      bottom: -4px;
+      left: 6px;
+      width: 82px;
+      height: 14px;
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 50%;
+      filter: blur(2px);
+    }
+
+    .bowl-body {
+      position: absolute;
+      bottom: 0;
+      width: 94px;
+      height: 28px;
+      background: linear-gradient(90deg, #9a3412 0%, #ea580c 35%, #fb923c 65%, #9a3412 100%);
+      border-radius: 10px 10px 26px 26px;
+      border: 2px solid #7c2d12;
+    }
+
+    .bowl-rim {
+      position: absolute;
+      top: 6px;
+      left: 2px;
+      width: 90px;
+      height: 14px;
+      background: #451a03;
+      border-radius: 50%;
+      border: 2px solid #fdba74;
+    }
+
+    #food-bowl-content {
+      position: absolute;
+      top: -6px;
+      left: 0;
+      width: 100%;
+      text-align: center;
+      font-size: 1.55rem;
+      line-height: 1;
+      z-index: 5;
+    }
+
+    /* 前排低圍籬 */
+    .fence-front {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 24px;
+      background: repeating-linear-gradient(
+        90deg,
+        #5c2d0c 0px, #78350f 7px, #451a03 14px, transparent 14px, transparent 92px
+      );
+      z-index: 30;
+      pointer-events: none;
+    }
+
+    .fence-front::after {
+      content: "";
+      position: absolute;
+      bottom: 7px;
+      left: 0;
+      width: 100%;
+      height: 7px;
+      background: linear-gradient(180deg, #92400e 0%, #5c2d0c 100%);
+    }
+
+    /* 小鴨 2D 移動與透視容器（三層巢狀避免 transform 衝突） */
+    #duck-wrapper {
+      position: absolute;
+      left: 50%;
+      bottom: 60px;
+      width: 136px;
+      height: 136px;
+      transform: translateX(-50%) scale(1);
+      transition-property: left, bottom, transform;
+      transition-timing-function: ease-in-out;
+      transition-duration: 1.4s;
+      z-index: 15;
+    }
+
+    #duck-flip {
+      width: 100%;
+      height: 100%;
+      transition: transform 0.2s ease;
+    }
+
+    #duck-wrapper.face-left #duck-flip {
+      transform: scaleX(-1);
+    }
+
+    #duck-anim {
+      width: 100%;
+      height: 100%;
+      transform-origin: center bottom;
+      animation: breathe 3s ease-in-out infinite;
+    }
+
+    #duck-wrapper.walking #duck-anim {
+      animation: waddle 0.42s ease-in-out infinite;
+    }
+
+    #duck-wrapper.eating #duck-anim {
+      animation: peck 0.45s ease-in-out 3;
+    }
+
+    #duck-visual-container {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    #duck-visual-container svg,
+    #duck-visual-container img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 6px 5px rgba(0, 0, 0, 0.28));
+    }
+
+    @keyframes breathe {
+      0%, 100% { transform: scaleY(1); }
+      50% { transform: scaleY(1.025); }
+    }
+
+    @keyframes waddle {
+      0%, 100% { transform: rotate(-4deg) translateY(0px); }
+      50% { transform: rotate(4deg) translateY(-5px); }
+    }
+
+    @keyframes peck {
+      0%, 100% { transform: rotate(0deg) translateY(0); }
+      45% { transform: rotate(24deg) translateY(10px); }
+      75% { transform: rotate(8deg) translateY(3px); }
+    }
+
+    @keyframes blinkEye {
+      0%, 93%, 100% { transform: scaleY(1); }
+      96% { transform: scaleY(0.1); }
+    }
+
+    .duck-eye {
+      transform-origin: 142px 58px;
+      animation: blinkEye 4.2s infinite;
+    }
+
+    /* 對話泡泡 */
+    #thought-bubble {
+      position: absolute;
+      top: -26px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255, 255, 255, 0.94);
+      border: 2px solid #cbd5e1;
+      border-radius: 16px;
+      padding: 4px 12px;
+      font-size: 0.92rem;
+      font-weight: bold;
+      color: #334155;
+      white-space: nowrap;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12);
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    /* 餵食大按鈕區 */
+    .food-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .food-btn {
+      border: none;
+      border-radius: 20px;
+      padding: 15px 10px;
+      color: #ffffff;
+      font-size: 1.2rem;
+      font-weight: bold;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: transform 0.1s;
+    }
+
+    .food-btn:active {
+      transform: translateY(4px);
+      box-shadow: none !important;
+    }
+
+    .food-emoji { font-size: 2.4rem; }
+    .food-sub { font-size: 0.9rem; opacity: 0.95; }
+
+    #btn-rice { background: var(--blue); box-shadow: 0 6px 0 var(--blue-dark); }
+    #btn-veg  { background: var(--green); box-shadow: 0 6px 0 var(--green-dark); }
+    #btn-meat { background: var(--orange); box-shadow: 0 6px 0 var(--orange-dark); }
+  </style>
+</head>
+<body>
+
+<div id="app">
+  <div class="top-bar">
+    <div class="status-pills">
+      <div class="pill" id="bite-count">🍚 今天已餵：0 口</div>
+      <div class="pill mood" id="mood-badge">狀態：肚子空空的 🥺</div>
+    </div>
+    <div class="top-actions">
+      <button class="btn-small" id="btn-upload-duck">📷 換成真實小鴨圖</button>
+      <input type="file" id="duck-file-input" accept="image/*" style="display: none;">
+      <button class="btn-small" id="btn-reset">🔄 重新開始</button>
+    </div>
+  </div>
+
+  <!-- 飽足感顯示區 -->
+  <div class="satiety-panel">
+    <div class="satiety-header">
+      <span>🦆 小鴨的吃飽程度</span>
+      <span id="satiety-text">0%（肚子好餓）</span>
+    </div>
+    <div class="satiety-track">
+      <div id="satiety-bar"></div>
+    </div>
+  </div>
+
+  <!-- 2.5D 擬真牧場場景 -->
+  <div id="enclosure">
+    <div class="sun-glow"></div>
+    <div class="cloud c1"></div>
+    <div class="cloud c2"></div>
+    <div class="hills"></div>
+    <div class="meadow-ground"></div>
+    <div class="fence-back"></div>
+    <div class="pond"></div>
+
+    <!-- 飼料碗 -->
+    <div class="food-bowl">
+      <div class="bowl-shadow"></div>
+      <div class="bowl-body"></div>
+      <div class="bowl-rim"></div>
+      <div id="food-bowl-content"></div>
+    </div>
+
+    <!-- 小鴨容器（外層定位與遠近縮放 -> 中層左右翻轉 -> 內層走路/啄食動畫） -->
+    <div id="duck-wrapper">
+      <div id="thought-bubble">咕嚕咕嚕...我好餓喔</div>
+      <div id="duck-flip">
+        <div id="duck-anim">
+          <div id="duck-visual-container">
+            <!-- 擬真比例與絨毛光影小鴨 SVG -->
+            <svg id="duck-svg" viewBox="0 0 210 180" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <radialGradient id="bodyRealGrad" cx="48%" cy="30%" r="70%">
+                  <stop offset="0%" stop-color="#fef9c3"/>
+                  <stop offset="38%" stop-color="#facc15"/>
+                  <stop offset="78%" stop-color="#d97706"/>
+                  <stop offset="100%" stop-color="#92400e"/>
+                </radialGradient>
+                <radialGradient id="headRealGrad" cx="42%" cy="28%" r="72%">
+                  <stop offset="0%" stop-color="#fefce8"/>
+                  <stop offset="45%" stop-color="#fde047"/>
+                  <stop offset="85%" stop-color="#ca8a04"/>
+                  <stop offset="100%" stop-color="#a16207"/>
+                </radialGradient>
+                <linearGradient id="billRealGrad" x1="0%" y1="0%" x2="100%" y2="80%">
+                  <stop offset="0%" stop-color="#fdba74"/>
+                  <stop offset="50%" stop-color="#ea580c"/>
+                  <stop offset="100%" stop-color="#9a3412"/>
+                </linearGradient>
+                <linearGradient id="wingRealGrad" x1="0%" y1="0%" x2="80%" y2="100%">
+                  <stop offset="0%" stop-color="#fde047"/>
+                  <stop offset="65%" stop-color="#ca8a04"/>
+                  <stop offset="100%" stop-color="#854d0e"/>
+                </linearGradient>
+              </defs>
+
+              <!-- 擬真雙腳與蹼 -->
+              <path d="M88 140 L84 159 L68 164 L82 166 L94 163 L94 142 Z" fill="#c2410c"/>
+              <path d="M112 142 L116 161 L102 167 L118 169 L132 165 L120 142 Z" fill="#ea580c"/>
+
+              <!-- 寫實流線型鴨身與翹尾 -->
+              <path d="M26 98 Q36 92 52 98 Q78 88 108 86 Q142 84 148 112 Q152 144 104 148 Q56 150 38 124 Q24 108 26 98 Z"
+                    fill="url(#bodyRealGrad)"/>
+
+              <!-- 腹部柔和絨毛反光 -->
+              <path d="M52 128 Q92 144 132 132 Q112 148 74 142 Z" fill="#fef08a" opacity="0.4"/>
+
+              <!-- 自然收合的小翅膀與羽毛紋理 -->
+              <path d="M56 105 Q92 98 118 112 Q112 132 76 130 Q52 124 56 105 Z" fill="url(#wingRealGrad)" opacity="0.88"/>
+              <path d="M68 112 Q88 110 104 116 M64 120 Q84 118 98 123" stroke="#fef08a" stroke-width="1.5" opacity="0.45" fill="none" stroke-linecap="round"/>
+
+              <!-- 優雅頸部與寫實鴨頭比例 -->
+              <path d="M104 94 Q108 68 116 54 Q130 36 148 44 Q162 52 158 72 Q154 88 140 96 Z" fill="url(#headRealGrad)"/>
+
+              <!-- 擬真扁平鴨嘴（含鼻孔與嘴甲陰影） -->
+              <path d="M154 57 Q174 56 186 63 Q188 70 176 73 Q162 74 152 70 Z" fill="url(#billRealGrad)"/>
+              <path d="M154 66 Q172 67 184 65" stroke="#7c2d12" stroke-width="1.4" fill="none"/>
+              <ellipse cx="166" cy="61" rx="2.6" ry="1.3" fill="#431407" transform="rotate(-10 166 61)"/>
+              <path d="M180 62 Q186 64 184 68" stroke="#7c2d12" stroke-width="1.5" fill="none"/>
+
+              <!-- 真實黑亮眼珠與雙反光 -->
+              <g class="duck-eye">
+                <circle cx="142" cy="58" r="5.5" fill="#09090b"/>
+                <circle cx="143.8" cy="56.2" r="2" fill="#ffffff"/>
+                <circle cx="140.5" cy="59.8" r="0.9" fill="#ffffff" opacity="0.65"/>
+              </g>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="fence-front"></div>
+  </div>
+
+  <!-- 餵食大按鈕（適中飽足感增速） -->
+  <div class="food-grid">
+    <button class="food-btn" id="btn-rice">
+      <span class="food-emoji">🍚</span>
+      <span>吃一口飯</span>
+      <span class="food-sub">飽足感 +6%</span>
+    </button>
+    <button class="food-btn" id="btn-veg">
+      <span class="food-emoji">🥬</span>
+      <span>吃一口菜</span>
+      <span class="food-sub">⚡ 飽足感 +12%</span>
+    </button>
+    <button class="food-btn" id="btn-meat">
+      <span class="food-emoji">🍗</span>
+      <span>吃一口肉</span>
+      <span class="food-sub">飽足感 +9%</span>
+    </button>
+  </div>
+</div>
+
+<script>
+  // 電子飼養核心狀態
+  const state = {
+    satiety: 0,       // 飽足感 0 ~ 100
+    bites: 0,
+    isEating: false,
+    duckX: 52,        // 水平位置 (16% ~ 84%)
+    duckBottom: 68    // 垂直位置 (34px ~ 155px，越大代表越遠)
+  };
+
+  // DOM 元素
+  const biteCountEl = document.getElementById('bite-count');
+  const moodBadgeEl = document.getElementById('mood-badge');
+  const satietyBarEl = document.getElementById('satiety-bar');
+  const satietyTextEl = document.getElementById('satiety-text');
+  const duckWrapperEl = document.getElementById('duck-wrapper');
+  const duckVisualContainerEl = document.getElementById('duck-visual-container');
+  const thoughtBubbleEl = document.getElementById('thought-bubble');
+  const foodBowlContentEl = document.getElementById('food-bowl-content');
+
+  const btnRice = document.getElementById('btn-rice');
+  const btnVeg = document.getElementById('btn-veg');
+  const btnMeat = document.getElementById('btn-meat');
+  const btnReset = document.getElementById('btn-reset');
+  const btnUploadDuck = document.getElementById('btn-upload-duck');
+  const duckFileInput = document.getElementById('duck-file-input');
+
+  let walkStopTimer = null;
+  let eatTimer = null;
+
+  // 依據飽足感取得細緻狀態描述
+  function getStatusInfo(satiety) {
+    if (satiety >= 100) {
+      return { mood: '狀態：吃得飽飽好滿足 ❤️', label: '100%（完全吃飽啦！）', bubble: '好飽好幸福～謝謝你！' };
+    } else if (satiety >= 75) {
+      return { mood: '狀態：快要吃飽囉 😊', label: `${satiety}%（快吃飽了）`, bubble: '再吃幾口我就吃飽囉！' };
+    } else if (satiety >= 45) {
+      return { mood: '狀態：半飽有精神 🦆', label: `${satiety}%（半飽）`, bubble: '真好吃！我還想吃菜菜！' };
+    } else if (satiety >= 20) {
+      return { mood: '狀態：還有一點餓 😋', label: `${satiety}%（還想吃）`, bubble: '好香喔～再來一口！' };
+    } else {
+      return { mood: '狀態：肚子空空的 🥺', label: `${satiety}%（肚子好餓）`, bubble: '咕嚕咕嚕...好想吃飯' };
+    }
+  }
+
+  // 更新介面顯示
+  function updateUI() {
+    const info = getStatusInfo(state.satiety);
+    biteCountEl.textContent = `🍚 今天已餵：${state.bites} 口`;
+    moodBadgeEl.textContent = info.mood;
+    satietyBarEl.style.width = `${state.satiety}%`;
+    satietyTextEl.textContent = info.label;
+
+    if (!state.isEating) {
+      thoughtBubbleEl.textContent = info.bubble;
+    }
+  }
+
+  // 2D 自由移動（含距離算時間、自動轉向、遠近透視縮放）
+  function moveDuckTo(targetX, targetBottom, onArrive) {
+    const dx = targetX - state.duckX;
+    const dy = (targetBottom - state.duckBottom) / 3;
+    const dist = Math.hypot(dx, dy);
+    const durationSec = Math.max(0.6, Math.min(2.4, dist / 24));
+
+    if (targetX < state.duckX) {
+      duckWrapperEl.classList.add('face-left');
+    } else if (targetX > state.duckX) {
+      duckWrapperEl.classList.remove('face-left');
+    }
+
+    // 計算遠近透視比例：bottom=34(最前面) -> scale 1.08；bottom=155(最後面) -> scale 0.72
+    const depthRatio = (targetBottom - 34) / (155 - 34);
+    const depthScale = (1.08 - depthRatio * 0.36).toFixed(2);
+    const zIndexVal = Math.round(25 - depthRatio * 18);
+
+    state.duckX = targetX;
+    state.duckBottom = targetBottom;
+
+    duckWrapperEl.style.transitionDuration = `${durationSec}s`;
+    duckWrapperEl.style.left = `${targetX}%`;
+    duckWrapperEl.style.bottom = `${targetBottom}px`;
+    duckWrapperEl.style.transform = `translateX(-50%) scale(${depthScale})`;
+    duckWrapperEl.style.zIndex = zIndexVal;
+
+    duckWrapperEl.classList.add('walking');
+    clearTimeout(walkStopTimer);
+    walkStopTimer = setTimeout(() => {
+      duckWrapperEl.classList.remove('walking');
+      if (typeof onArrive === 'function') onArrive();
+    }, durationSec * 1000);
+  }
+
+  // 小鴨在圍籬內 2D 自由散步迴圈
+  setInterval(() => {
+    if (state.isEating) return;
+    const nextX = 18 + Math.floor(Math.random() * 66);       // 18% ~ 84%
+    const nextBottom = 38 + Math.floor(Math.random() * 112); // 38px ~ 150px（前後自由走動）
+    moveDuckTo(nextX, nextBottom);
+  }, 4200);
+
+  // 餵食互動邏輯
+  function feedDuck(foodName, foodEmoji, amount) {
+    state.bites += 1;
+    state.satiety = Math.min(100, state.satiety + amount);
+    state.isEating = true;
+
+    foodBowlContentEl.textContent = foodEmoji;
+    thoughtBubbleEl.textContent = `哇！是${foodName}！我過來吃囉～`;
+
+    clearTimeout(eatTimer);
+    duckWrapperEl.classList.remove('eating');
+
+    // 小鴨自由走回左側飼料碗旁邊（left: 20%, bottom: 42px）
+    moveDuckTo(20, 42, () => {
+      duckWrapperEl.classList.add('face-left');
+      duckWrapperEl.classList.add('eating');
+      thoughtBubbleEl.textContent = `嚼嚼嚼...${foodName}真好吃！`;
+
+      eatTimer = setTimeout(() => {
+        duckWrapperEl.classList.remove('eating');
+        foodBowlContentEl.textContent = '';
+        state.isEating = false;
+        updateUI();
+      }, 1350);
+    });
+
+    updateUI();
+  }
+
+  // 允許老師上傳真實小鴨去背照片（PNG）
+  btnUploadDuck.addEventListener('click', () => {
+    duckFileInput.click();
+  });
+
+  duckFileInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      duckVisualContainerEl.innerHTML = `<img src="${ev.target.result}" alt="真實小鴨">`;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  // 重新開始
+  function resetPet() {
+    clearTimeout(eatTimer);
+    clearTimeout(walkStopTimer);
+    state.satiety = 0;
+    state.bites = 0;
+    state.isEating = false;
+    duckWrapperEl.classList.remove('eating', 'walking');
+    foodBowlContentEl.textContent = '';
+    moveDuckTo(52, 68);
+    updateUI();
+  }
+
+  // 綁定餵食按鈕（適中飽足感：飯+6% / 肉+9% / 菜+12%）
+  btnRice.addEventListener('click', () => feedDuck('白飯', '🍚', 6));
+  btnVeg.addEventListener('click', () => feedDuck('青菜', '🥬', 12));
+  btnMeat.addEventListener('click', () => feedDuck('肉肉', '🍗', 9));
+  btnReset.addEventListener('click', resetPet);
+
+  // 初始化
+  moveDuckTo(52, 68);
+  updateUI();
+</script>
+
+</body>
+</html>
